@@ -7340,7 +7340,7 @@
                                 onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'block' : 'none'"
                                 style="cursor:pointer; user-select:none; display:flex; align-items:center; gap:8px;">
                                 <span style="color:var(--mac-text-secondary);">⚙️ Cấu hình API Key</span>
-                                <div style="font-size: 11px; opacity: 0.6;">v2026.12.18 23:45</div>
+                                <div style="font-size: 11px; opacity: 0.6;">v2026.12.18 23:55</div>
                                 <!-- Force Update Trigger --> <span style="font-size:10px; opacity:0.7">▼</span>
                             </div>
                             <div
@@ -9558,7 +9558,8 @@ Con hổ Bengal là loài mèo lớn thứ hai thế giới, chỉ sau hổ Sibe
                         if (aiResult) {
                             displayAISuggestions(type, aiResult);
                         } else {
-                            aiContent.innerHTML = '<p style="color:var(--text-light);font-size:0.7rem;">AI không phản hồi. Kiểm tra API key trong Settings.</p>';
+                            const errHint = window._lastGeminiError ? ` (${escapeHtml(window._lastGeminiError)})` : ' (Kiểm tra API key trong Settings)';
+                            aiContent.innerHTML = `<p style="color:#ef4444;font-size:0.75rem;">⚠️ AI không phản hồi${errHint}</p>`;
                         }
                     }
                 } catch (e) {
@@ -9922,63 +9923,93 @@ Con hổ Bengal là loài mèo lớn thứ hai thế giới, chỉ sau hổ Sibe
                 return result;
             }
 
-            // ========== SHARED GEMINI API HELPER WITH AUTO-FALLBACK ==========
+            // ========== SHARED GEMINI API HELPER WITH AUTO-FALLBACK (AI STUDIO + VERTEX EXPRESS) ==========
+            window._lastGeminiError = '';
             window.callGeminiGenerateContent = async function (apiKey, payload, options = {}) {
                 if (!apiKey || apiKey.trim().length < 20) {
-                    throw new Error('API Key không hợp lệ (quá ngắn). Vui lòng kiểm tra lại.');
+                    const err = new Error('API Key không hợp lệ (quá ngắn). Vui lòng kiểm tra lại.');
+                    window._lastGeminiError = err.message;
+                    throw err;
                 }
                 const cleanKey = apiKey.trim();
                 const timeoutMs = options.timeoutMs || 30000;
+                const isVertexKey = cleanKey.startsWith('AQ.');
+                const primaryProvider = isVertexKey ? 'vertex' : 'aistudio';
 
-                const candidates = [];
-                const customModel = (localStorage.getItem('geminiModel') || '').trim();
-                if (customModel) candidates.push(customModel);
+                const normalizedPayload = {
+                    ...payload,
+                    contents: Array.isArray(payload?.contents)
+                        ? payload.contents.map(c => ({ role: c.role || 'user', ...c }))
+                        : []
+                };
 
-                const cachedModel = (localStorage.getItem('geminiWorkingModel') || '').trim();
-                const cachedAt = parseInt(localStorage.getItem('geminiWorkingModelAt') || '0', 10);
-                if (cachedModel && (Date.now() - cachedAt < 24 * 60 * 60 * 1000)) {
-                    candidates.push(cachedModel);
+                function buildEndpoint(provider, modelName) {
+                    if (provider === 'vertex') {
+                        return `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(modelName)}:generateContent`;
+                    }
+                    return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
                 }
 
-                ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'].forEach(m => candidates.push(m));
-                const uniqueCandidates = [...new Set(candidates)];
+                const customModel = (localStorage.getItem('geminiModel') || '').trim();
+                const cachedModel = (localStorage.getItem('geminiWorkingModel') || '').trim();
+                const cachedProvider = (localStorage.getItem('geminiWorkingKeyType') || '').trim();
+                const cachedAt = parseInt(localStorage.getItem('geminiWorkingModelAt') || '0', 10);
+                const cacheFresh = cachedModel && (Date.now() - cachedAt < 24 * 60 * 60 * 1000);
+
+                function getCandidates(provider) {
+                    const list = [];
+                    if (customModel) list.push(customModel);
+                    if (cacheFresh && cachedProvider === provider) list.push(cachedModel);
+                    if (provider === 'vertex') {
+                        ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview'].forEach(m => list.push(m));
+                    } else {
+                        ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'].forEach(m => list.push(m));
+                    }
+                    return [...new Set(list)];
+                }
+
                 const tried = new Set();
 
-                async function postGenerate(modelName) {
-                    tried.add(modelName);
+                async function postGenerate(provider, modelName) {
+                    tried.add(`${provider}:${modelName}`);
                     const controller = new AbortController();
                     const timer = setTimeout(() => controller.abort(), timeoutMs);
                     try {
-                        const res = await fetch(
-                            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(cleanKey)}`,
-                            {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(payload),
-                                signal: controller.signal
-                            }
-                        );
+                        const res = await fetch(buildEndpoint(provider, modelName), {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-goog-api-key': cleanKey
+                            },
+                            body: JSON.stringify(normalizedPayload),
+                            signal: controller.signal
+                        });
                         clearTimeout(timer);
                         if (res.ok) {
                             const data = await res.json();
                             localStorage.setItem('geminiWorkingModel', modelName);
+                            localStorage.setItem('geminiWorkingKeyType', provider);
                             localStorage.setItem('geminiWorkingModelAt', String(Date.now()));
+                            window._lastGeminiError = '';
+                            if (options.returnMeta) {
+                                return { data: { ...data, _meta: { model: modelName, provider } }, model: modelName };
+                            }
                             return { data, model: modelName };
                         }
                         const errData = await res.json().catch(() => ({}));
                         const errMsg = errData?.error?.message || res.statusText || `HTTP ${res.status}`;
                         if (res.status === 401 || res.status === 403 || /api key/i.test(errMsg)) {
                             const authErr = new Error(`API Key không hợp lệ (${res.status}): ${errMsg}`);
-                            authErr.fatal = true;
-                            throw authErr;
+                            authErr.isAuth = true;
+                            return { error: authErr, stopProvider: true };
                         }
                         if (res.status === 429 || /quota|rate|resource exhausted/i.test(errMsg)) {
                             const rateErr = new Error(`429 Too Many Requests / Hết quota: ${errMsg}`);
                             rateErr.fatal = true;
                             throw rateErr;
                         }
-                        console.warn(`[Gemini] Model ${modelName} failed (${res.status}): ${errMsg}`);
-                        return { error: new Error(`Model ${modelName} (${res.status}): ${errMsg}`) };
+                        console.warn(`[Gemini:${provider}] Model ${modelName} failed (${res.status}): ${errMsg}`);
+                        return { error: new Error(`[${provider}] ${modelName} (${res.status}): ${errMsg}`) };
                     } catch (err) {
                         clearTimeout(timer);
                         if (err.fatal) throw err;
@@ -9991,35 +10022,68 @@ Con hổ Bengal là loài mèo lớn thứ hai thế giới, chỉ sau hổ Sibe
                     }
                 }
 
-                let lastError = null;
-                for (const modelName of uniqueCandidates) {
-                    const result = await postGenerate(modelName);
-                    if (result.data) return result.data;
-                    if (result.error) lastError = result.error;
-                }
-
-                // Auto-discovery fallback via ListModels
-                try {
-                    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`);
-                    if (listRes.ok) {
-                        const listData = await listRes.json();
-                        const discovered = (listData.models || [])
-                            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-                            .map(m => (m.name || '').replace(/^models\//, ''))
-                            .filter(n => /gemini-.*flash/i.test(n) && !/embedding|tts|image|audio|live|thinking|-exp/i.test(n) && !tried.has(n))
-                            .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-
-                        if (discovered.length > 0) {
-                            const fallbackResult = await postGenerate(discovered[0]);
-                            if (fallbackResult.data) return fallbackResult.data;
-                            if (fallbackResult.error) lastError = fallbackResult.error;
+                async function tryProvider(provider) {
+                    let lastErr = null;
+                    let sawAuthError = false;
+                    for (const modelName of getCandidates(provider)) {
+                        const result = await postGenerate(provider, modelName);
+                        if (result.data) return { data: result.data };
+                        if (result.error) lastErr = result.error;
+                        if (result.stopProvider) {
+                            sawAuthError = !!result.error?.isAuth;
+                            break;
                         }
                     }
-                } catch (listErr) {
-                    console.warn('[Gemini] ListModels fallback failed:', listErr);
+                    return { error: lastErr, sawAuthError };
                 }
 
-                throw lastError || new Error('Tất cả Gemini model đều thất bại.');
+                try {
+                    const primaryRes = await tryProvider(primaryProvider);
+                    if (primaryRes.data) return primaryRes.data;
+
+                    let lastError = primaryRes.error;
+
+                    // If an AQ. key failed auth on Vertex, try AI Studio once before failing
+                    if (isVertexKey && primaryRes.sawAuthError) {
+                        const aiStudioFallback = await tryProvider('aistudio');
+                        if (aiStudioFallback.data) return aiStudioFallback.data;
+                        if (aiStudioFallback.error && !aiStudioFallback.sawAuthError) {
+                            lastError = aiStudioFallback.error;
+                        }
+                    }
+
+                    // Auto-discovery fallback via AI Studio ListModels (for non-Vertex keys)
+                    if (!isVertexKey && !primaryRes.sawAuthError) {
+                        try {
+                            const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+                                headers: { 'x-goog-api-key': cleanKey }
+                            });
+                            if (listRes.ok) {
+                                const listData = await listRes.json();
+                                const discovered = (listData.models || [])
+                                    .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                                    .map(m => (m.name || '').replace(/^models\//, ''))
+                                    .filter(n => /gemini-.*flash/i.test(n) && !/embedding|tts|image|audio|live|thinking|-exp/i.test(n) && !tried.has(`aistudio:${n}`))
+                                    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+
+                                if (discovered.length > 0) {
+                                    const fallbackResult = await postGenerate('aistudio', discovered[0]);
+                                    if (fallbackResult.data) return fallbackResult.data;
+                                    if (fallbackResult.error) lastError = fallbackResult.error;
+                                }
+                            }
+                        } catch (listErr) {
+                            console.warn('[Gemini] ListModels fallback failed:', listErr);
+                        }
+                    }
+
+                    const finalErr = lastError || new Error('Tất cả Gemini model đều thất bại.');
+                    window._lastGeminiError = finalErr.message;
+                    throw finalErr;
+                } catch (outerErr) {
+                    window._lastGeminiError = outerErr.message || String(outerErr);
+                    throw outerErr;
+                }
             };
 
             // ========== AI ANALYSIS WITH GEMINI ==========
@@ -10068,6 +10132,7 @@ Trả về JSON (chỉ JSON, không text khác):
                     }
                 } catch (e) {
                     console.error('analyzeWithAI error:', e);
+                    window._lastGeminiError = e?.message || 'Lỗi kết nối Gemini API';
                 }
 
                 return null;
@@ -14017,11 +14082,32 @@ RETURN ONLY A VALID JSON OBJECT (No markdown, no intro):
             })();
 
             // 9. API Key Modal Management (Unified single source of truth)
+            function clearCachedGeminiModel() {
+                localStorage.removeItem('geminiWorkingModel');
+                localStorage.removeItem('geminiWorkingKeyType');
+                localStorage.removeItem('geminiWorkingModelAt');
+                window._lastGeminiError = '';
+            }
+
+            function setApiKeyTestStatus(msg, color = 'var(--text-secondary)') {
+                const statusEl = document.getElementById('apiKeyTestStatus');
+                if (!statusEl) return;
+                if (!msg) {
+                    statusEl.style.display = 'none';
+                    statusEl.textContent = '';
+                    return;
+                }
+                statusEl.style.display = 'block';
+                statusEl.style.color = color;
+                statusEl.textContent = msg;
+            }
+
             window.showApiKeyModal = function () {
                 const modal = document.getElementById('apiKeyModal');
                 const input = document.getElementById('modalApiKeyInput');
                 const savedKey = localStorage.getItem('geminiApiKey');
                 if (input) input.value = savedKey || '';
+                setApiKeyTestStatus('');
                 if (modal) {
                     modal.classList.add('active');
                     modal.style.display = 'flex';
@@ -14042,6 +14128,7 @@ RETURN ONLY A VALID JSON OBJECT (No markdown, no intro):
                 const key = input ? input.value.trim() : '';
                 if (key) {
                     localStorage.setItem('geminiApiKey', key);
+                    clearCachedGeminiModel();
                     if (typeof autoSyncToDrive === 'function') autoSyncToDrive();
                     window.updateApiStatusBadge(true);
                     window.hideApiKeyModal();
@@ -14051,9 +14138,36 @@ RETURN ONLY A VALID JSON OBJECT (No markdown, no intro):
                 }
             };
 
+            window.testGeminiApiKey = async function () {
+                const input = document.getElementById('modalApiKeyInput');
+                const key = input ? input.value.trim() : '';
+                if (!key) {
+                    setApiKeyTestStatus('⚠️ Vui lòng dán API Key trước khi kiểm tra.', '#e53935');
+                    return;
+                }
+                setApiKeyTestStatus('⏳ Đang kiểm tra kết nối Gemini API...', 'var(--primary)');
+                try {
+                    clearCachedGeminiModel();
+                    const res = await window.callGeminiGenerateContent(key, {
+                        contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
+                        generationConfig: { maxOutputTokens: 16 }
+                    }, { timeoutMs: 15000, returnMeta: true });
+                    const providerLabel = res?._meta?.provider === 'vertex' ? 'Vertex AI Express' : 'Google AI Studio';
+                    const modelLabel = res?._meta?.model || 'gemini';
+                    localStorage.setItem('geminiApiKey', key);
+                    window.updateApiStatusBadge(true);
+                    if (typeof autoSyncToDrive === 'function') autoSyncToDrive();
+                    setApiKeyTestStatus(`✅ Kết nối thành công & đã lưu! (${providerLabel} • ${modelLabel})`, '#28a745');
+                    toast(`✅ Key hợp lệ (${modelLabel})!`);
+                } catch (err) {
+                    setApiKeyTestStatus(`❌ Không kết nối được: ${err.message}`, '#e53935');
+                }
+            };
+
             window.saveGeminiApiKey = function (directKey) {
                 if (typeof directKey === 'string') {
                     const clean = directKey.trim();
+                    clearCachedGeminiModel();
                     if (clean) {
                         localStorage.setItem('geminiApiKey', clean);
                         window.updateApiStatusBadge(true);
@@ -14071,6 +14185,7 @@ RETURN ONLY A VALID JSON OBJECT (No markdown, no intro):
                 const key = input.value.trim();
                 if (key) {
                     localStorage.setItem('geminiApiKey', key);
+                    clearCachedGeminiModel();
                     window.updateApiStatusBadge(true);
                     window.hideApiKeyModal();
                     if (typeof autoSyncToDrive === 'function') autoSyncToDrive();
@@ -14082,8 +14197,10 @@ RETURN ONLY A VALID JSON OBJECT (No markdown, no intro):
 
             window.removeApiKey = function () {
                 localStorage.removeItem('geminiApiKey');
+                clearCachedGeminiModel();
                 const input = document.getElementById('modalApiKeyInput');
                 if (input) input.value = '';
+                setApiKeyTestStatus('');
                 window.updateApiStatusBadge(false);
                 window.hideApiKeyModal();
                 toast('🗑️ API key đã xóa!');
@@ -15002,23 +15119,24 @@ RETURN ONLY A VALID JSON OBJECT (No markdown, no intro):
                     <button class="modal-close-btn" onclick="hideApiKeyModal()">✕</button>
                 </div>
                 <div class="api-modal-body">
-                    <p>Để sử dụng tính năng <strong>🤖 AI thông minh</strong>, bạn cần API key miễn phí từ
-                        Google.</p>
+                    <p>Để sử dụng tính năng <strong>🤖 AI thông minh</strong>, bạn cần API key từ Google (hỗ trợ cả key Google AI Studio <code>AIza...</code> và Vertex AI Express <code>AQ....</code>).</p>
                     <ol>
                         <li>Truy cập <a href="https://aistudio.google.com/app/apikey"
                                 target="_blank">aistudio.google.com/app/apikey</a></li>
                         <li>Đăng nhập và tạo API key</li>
-                        <li>Dán key vào ô bên dưới</li>
+                        <li>Dán key vào ô bên dưới và bấm <strong>Kiểm tra</strong> hoặc <strong>Lưu</strong></li>
                     </ol>
                     <div class="api-modal-input-group">
                         <input type="password" id="modalApiKeyInput" class="api-modal-input"
-                            placeholder="Dán API key tại đây...">
+                            placeholder="Dán API key (AIza... hoặc AQ....) tại đây...">
                         <button type="button" class="toggle-key-btn" onclick="toggleModalKeyVisibility()">👁️</button>
                     </div>
+                    <div id="apiKeyTestStatus" style="margin-top: 10px; font-size: 12px; display: none; word-break: break-word;"></div>
                 </div>
                 <div class="api-modal-footer">
                     <button class="modal-btn cancel" onclick="hideApiKeyModal()">Bỏ qua</button>
                     <button class="modal-btn danger" onclick="removeApiKey()">🗑️ Xóa key</button>
+                    <button class="modal-btn" style="background: #eef2ff; color: #3730a3;" onclick="testGeminiApiKey()">🧪 Kiểm tra</button>
                     <button class="modal-btn primary" onclick="saveApiKeyFromModal()">💾 Lưu</button>
                 </div>
             </div>
@@ -17618,7 +17736,7 @@ Trả về JSON:`;
             const clock = document.getElementById('headerClock');
             if (clock) {
                 // Formatting based on user request: vYYYY.MM.DD HH:MM
-                const version = `v2026.12.18 23:45`;
+                const version = `v2026.12.18 23:55`;
                 clock.textContent = version;
             }
         }
