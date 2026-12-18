@@ -1,6 +1,6 @@
 # 📋 Tim-tat-ca Project Documentation
 
-> **Cập nhật lần cuối:** 09/01/2026 08:30
+> **Cập nhật lần cuối:** 18/12/2026 23:45
 > **File này được Antigravity đọc trước mỗi lần sửa code để hiểu project.**
 
 ---
@@ -162,6 +162,7 @@ Các công thức tìm kiếm theo chủ đề:
 
 | Ngày | Commit | Mô tả |
 |------|--------|-------|
+| 18/12/2026 | - | Full debug & upgrade: fix DOM/init crashes, upgrade Gemini API via `callGeminiGenerateContent` + ListModels auto-fallback, fix GDriveSync/Create/Reverse/Wiki/YouTube search caching, update dead/redirected URLs & favicons |
 | 10/01/2026 | `e3d9e48` | Fix Cinema Mode CSS global, player display |
 | 10/01/2026 | `0f476d6` | Restore Cinema Mode button và functionality |
 | 10/01/2026 | `512222f` | Refine quota tracking for playlist imports |
@@ -200,7 +201,7 @@ Các công thức tìm kiếm theo chủ đề:
 | API | Vị trí lưu | Ghi chú |
 |-----|------------|---------|
 | YouTube Data API | `localStorage.ytApiKey` | Có caching 1h |
-| Gemini API | Inline trong code | Dùng cho AI Analysis |
+| Gemini API | `localStorage.geminiApiKey` | Dùng `callGeminiGenerateContent` (`gemini-flash-latest` + auto-discovery fallback) |
 | Google OAuth | `localStorage.googleToken` | Drive Sync |
 
 ---

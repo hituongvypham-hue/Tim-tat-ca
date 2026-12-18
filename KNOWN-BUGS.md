@@ -63,6 +63,14 @@
  - **Nguyên nhân:** Có code JS (vd: `updateHeaderClock`) hardcode string version và ghi đè lên HTML lúc runtime.
  - **Giải pháp:** Search toàn bộ project tìm string version cũ (grep "v2026...") và update trong cả HTML lẫn JS.
  - **Trạng thái:** [FIXED] 20/01/2026 (Updated JS & Removed HTML Duplicate)
+
+ ### 8. Page-Load Crashes, Dead Gemini Models & Legacy `app.js` Collision
+ - **Triệu chứng:** Lỗi JS ngay khi mở trang (`aiSearchBtn`, `loadSettings`, `customSites` TDZ, `app.js:701/892`, `updateCount`), các tính năng AI lỗi do `gemini-2.0-flash-exp`/`gemini-1.5-flash` đã ngừng hoạt động, `Create` tab thiếu 8 `AI_URLS` và `Templates` trống, `GDriveSync` modal không mở, `Wiki` trùng `toggleLangDropdown()`, nhiều link/favicon 404.
+ - **Giải pháp:**
+   - Gỡ bỏ `app.js` V1 khỏi `index.html`, null-check các DOM lookup (`loadSettings`, `saveSettings`, `updateCount`, search button listeners, `scrollTopBtn`, `directorSettingsArrow`).
+   - Tập trung gọi Gemini qua `window.callGeminiGenerateContent()` với chuỗi model dự phòng (`gemini-flash-latest`, `gemini-flash-lite-latest`, `gemini-2.5-flash`) + tự động dò model qua `ListModels`.
+   - Export `window.GDriveSync` (`showConfig`, `saveConfig`), fix `AI_URLS` & `#create-tab .ai-icon-btn.selected`, tách `toggleWikiLangDropdown`, xóa duplicate IDs/functions, cập nhật mirror & lọc favicon 404.
+ - **Ngày sửa:** 18/12/2026
  
  ---
 
