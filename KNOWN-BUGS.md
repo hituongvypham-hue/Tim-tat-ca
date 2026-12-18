@@ -71,6 +71,22 @@
    - Tập trung gọi Gemini qua `window.callGeminiGenerateContent()` với chuỗi model dự phòng (`gemini-flash-latest`, `gemini-flash-lite-latest`, `gemini-2.5-flash`) + tự động dò model qua `ListModels`.
    - Export `window.GDriveSync` (`showConfig`, `saveConfig`), fix `AI_URLS` & `#create-tab .ai-icon-btn.selected`, tách `toggleWikiLangDropdown`, xóa duplicate IDs/functions, cập nhật mirror & lọc favicon 404.
  - **Ngày sửa:** 18/12/2026
+
+ ### 9. CORS Upload Blocks (Reverse Tab), Vertex AI Express `AQ.` Key & Monolith Scaling (v2.0 Upgrade)
+ - **Triệu chứng:** Key Vertex AI Express (`AQ....`) báo lỗi HTTP 400/403 do endpoint AI Studio không nhận `AQ.` và thiếu `role: 'user'`; upload ảnh cục bộ trên GitHub Pages sang Catbox/Litterbox bị trình duyệt chặn CORS; file `index.html` >17.800 dòng khó bảo trì.
+ - **Giải pháp:**
+   - Tự nhận diện prefix `AQ.` -> chuyển sang `aiplatform.googleapis.com/v1/publishers/google/models/...` kèm `role: 'user'` trong `js/gemini.js`, đồng thời hỗ trợ Google Search Grounding (`tools: [{ googleSearch: {} }]`) và Nano Banana (`responseModalities: ['TEXT', 'IMAGE']`).
+   - Tách `index.html` thành mô-đun (`css/*.css`, `js/*.js`), thêm PWA (`manifest.json`, `sw.js`), `worker/` CORS proxy, tùy chọn ImgBB, và `Gemini Vision AI Inspector` đọc ảnh cục bộ trực tiếp bằng `FileReader` (0 CORS).
+ - **Ngày sửa:** 19/12/2026
+
+ ### 10. YouTube Audio Player Search Crash (`thumbnails.default`), Key Config & Player Race Condition
+ - **Triệu chứng:** Tìm kiếm từ khóa không ra kết quả dù đã nhập YouTube API Key; mở lại tab thấy `#ytApiConfigContainer` bị ẩn mất; dán link `watch?si=...&v=...` hoặc playlist không nhận diện; bấm phát ngay khi API IFrame chưa tải xong gây lỗi; trình duyệt tự điền `"Api Gemini"` vào ô tìm kiếm.
+ - **Giải pháp (`js/yt-audio.js`, `index.html`, `css/studio-2026.css`):**
+   - Sửa `YT_SEARCH_FIELDS` thành `items(id,snippet(title,channelTitle,thumbnails(default,medium)))` và thêm fallback thumbnail an toàn trong `renderYTSearchResults()`.
+   - Giữ thanh cấu hình YouTube Data API v3 Key luôn truy cập được (`#ytApiConfigBody` thu gọn thay vì ẩn cả container), thêm badge trạng thái, nút `🧪 Kiểm tra` & `🗑️ Xóa`, và thẻ hướng dẫn + nút mở YouTube khi chưa có key.
+   - Hỗ trợ phân tích URL bằng `new URL()` cho mọi định dạng (`watch?si=...&v=`, `youtu.be/`, `music.youtube.com`, `shorts/`, `live/`, `?list=` playlist không cần key), queue `pendingYtLoad` + fallback iframe sau 4s + `onYTPlayerError` cho mã 101/150/153.
+   - Thêm `autocomplete="off"` trên ô tìm kiếm và bổ sung `--mac-input-bg`, `--mac-folder-border`.
+ - **Ngày sửa:** 19/12/2026
  
  ---
 

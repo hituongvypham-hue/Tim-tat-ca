@@ -1,57 +1,61 @@
 # 📋 Tim-tat-ca Project Documentation
 
-> **Cập nhật lần cuối:** 18/12/2026 23:45
+> **Cập nhật lần cuối:** 19/12/2026 00:05 (v2.0 Creator Studio Upgrade)
 > **File này được Antigravity đọc trước mỗi lần sửa code để hiểu project.**
 
 ---
 
 ## 🎯 Mô Tả Project
 
-**Tim-tat-ca** là website tổng hợp công cụ cá nhân với giao diện macOS-like, bao gồm:
-- Tìm kiếm media (Video, Movie, Ebook, APK, Software)
-- YouTube Audio Player (nghe nhạc nền)
-- AI Tools (ChatGPT, Gemini proxy)
-- Công cụ sáng tạo nội dung (Prompts, Vision, Knowledge Base)
+**Tim-tat-ca** là Creator Research & AI Pre-production Workspace (giao diện macOS-like, pure static HTML/CSS/JS cho GitHub Pages + PWA), bao gồm:
+- Tìm kiếm media đa nền tảng (Video, Image, YT Audio) + Google Search Grounding (Gemini 2026)
+- **Create Studio**: Nano Banana (Gemini Native Image Gen + Image-to-Image ref), Documentary B-roll mode, Video AI 2026 (Veo/Flow, Kling, Seedance, Runway, Sora, LTX, Wan)
+- **AI Director 2026**: Phân tích kịch bản -> Shot Breakdown + Search Grounding + Stock Video Preview (Wikimedia/Pexels/Pixabay) + Keyframe Sketch + NLE Export (CSV, MD, CMX 3600 EDL, OpenTimelineIO `.otio`)
+- **Reverse & Vision AI Inspector**: Phân tích ảnh trực tiếp bằng Gemini Vision (không cần upload/không CORS) + tùy chọn Cloudflare Worker CORS Proxy / ImgBB
+- Prompt Manager, Movie, Ebook, APK, Software (nhóm gọn trong `Extra ▾` trên sidebar), Chrome Side Panel Extension (`extension/`)
 
 ---
 
-## 📁 Cấu Trúc File
+## 📁 Cấu Trúc File (Modularized v2.0)
 
 ```
 Tim-tat-ca/
-├── index.html      # File chính (~752KB, 16,200 dòng)
-├── app.js          # JS phụ (~32KB)
-├── styles.css      # CSS phụ (~15KB)
-├── logo.png        # Logo
-├── robots.txt      # SEO
-├── guides/         # Markdown guides cho Knowledge Base
-└── PROJECT.md      # File này
+├── index.html            # Shell HTML (~2,750 dòng)
+├── prompt_manager.html   # Trang quản lý Prompt
+├── manifest.json · sw.js # PWA Install + Offline Shell Cache
+├── css/
+│   ├── main.css          # CSS gốc
+│   └── studio-2026.css   # Styles cho v2.0 features (Nano Banana, Lightbox, Grounding, Director, Vision AI)
+├── js/
+│   ├── gemini.js         # Gemini / Vertex AI Express API client + Search Grounding + Image Gen + Lightbox
+│   ├── core.js           # Tabs, sidebar, Video/Image/Reverse upload & search
+│   ├── gdrive.js         # Google Drive AppData auto-sync
+│   ├── create-studio.js  # Create tab, Prompt Builder, Documentary B-roll, Nano Banana
+│   ├── yt-audio.js       # YouTube Audio Player
+│   ├── vision-reverse.js # Vision AI Inspector + CORS upload config + Vision tools
+│   ├── director.js       # AI Director, Stock Preview, Keyframes, CSV/MD/EDL/OTIO Export
+│   └── app-init.js       # Khởi tạo PWA, Sidebar Extra toggle, version clock
+├── worker/               # Cloudflare Worker CORS proxy (deploy: npx wrangler deploy)
+├── extension/            # Chrome MV3 Side Panel extension (load unpacked)
+├── guides/               # Markdown guides cho Knowledge Base
+└── PROJECT.md            # File này
 ```
 
 ---
 
 ## 🗂️ Các Tab Chính (HTML)
 
-| Tab ID | Tên | Dòng HTML | Mô tả |
-|--------|-----|-----------|-------|
-| `video-tab` | Video | 5132 | Tìm video YouTube, Vimeo |
-| `movie-tab` | Movie | 5269 | Tìm phim |
-| `image-tab` | Image | 5393 | Tìm ảnh |
-| `ebook-tab` | Ebook | 5490 | Tìm sách |
-| `apk-tab` | APK | 5596 | Tìm ứng dụng Android |
-| `software-tab` | Software | 5672 | Tìm phần mềm PC |
-| `ytaudio-tab` | YT Audio | 5772 | 🎵 Nghe nhạc YouTube |
-| `ai-tab` | AI | 5919 | ChatGPT, Gemini links |
-| `wiki-tab` | Wiki | 6029 | Wikipedia search |
-| `resources-tab` | Resources | 6108 | Link tài nguyên |
-| `create-tab` | Create | 6182 | Công cụ sáng tạo |
-| `reverse-tab` | Reverse | 6872 | Tìm kiếm ngược ảnh |
-| `vision-tab` | Vision | 7177 | AI mô tả ảnh |
-| `mytool-tab` | My Tool | 7292 | Công cụ tùy chỉnh |
-| `prompt-tab` | Prompt | 7322 | Quản lý prompts |
-| `knowledge-tab` | Knowledge | 7396 | Cơ sở kiến thức |
-| `director-tab` | Director | 7549 | Công cụ đạo diễn |
-| `discover-tab` | Discover | 7007 | Khám phá trending |
+| Tab ID | Nhóm Sidebar | Mô tả |
+|--------|--------------|-------|
+| `video-tab` | Research & Media | Tìm video + Google Search Grounding |
+| `image-tab` | Research & Media | Tìm ảnh |
+| `ytaudio-tab` | Research & Media | 🎵 Nghe nhạc YouTube |
+| `create-tab` | AI Studio | Prompt Builder, Documentary B-roll, Nano Banana, AI Video 2026 |
+| `director-tab` | AI Studio | Shot Breakdown, Stock Preview, Keyframes, CSV/MD/EDL/OTIO |
+| `reverse-tab` | AI Studio | Tìm kiếm ngược ảnh + Gemini Vision Inspector + Worker/ImgBB upload |
+| `vision-tab` | AI Studio | Gemini Vision AI Inspector + Storyboard/Caption tools |
+| `prompt-tab` | Workspace | Quản lý prompts |
+| `movie-tab` / `ebook-tab` / `apk-tab` / `software-tab` | 📦 Extra (thu gọn mặc định) | Tìm phim, sách, APK, phần mềm |
 
 ---
 

@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Tim-tat-ca Studio Side Panel",
+  "version": "2.0.0",
+  "description": "Mở nhanh Tim-tat-ca Creator Studio ở thanh bên (Side Panel) khi đang nghiên cứu trên YouTube / Google Docs.",
+  "permissions": ["sidePanel"],
+  "action": {
+    "default_title": "Mở Tim-tat-ca Studio"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

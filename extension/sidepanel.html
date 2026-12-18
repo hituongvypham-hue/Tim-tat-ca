@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Tim-tat-ca Side Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: system-ui, -apple-system, sans-serif; background: #f5f5f7; overflow: hidden; }
+    .bar {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      background: #ffffff;
+      border-bottom: 1px solid #d1d1d6;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1d1d1f;
+    }
+    .bar-actions { display: flex; gap: 6px; }
+    .bar button {
+      border: 1px solid #d1d1d6;
+      background: #f5f5f7;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .bar button:hover { background: #e5e5ea; }
+    iframe { width: 100%; height: calc(100vh - 36px); border: none; display: block; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span>🎬 Tim-tat-ca Studio</span>
+    <div class="bar-actions">
+      <button onclick="document.getElementById('studioFrame').src = document.getElementById('studioFrame').src">🔄 Tải lại</button>
+      <button onclick="window.open('https://hituongvypham-hue.github.io/Tim-tat-ca/', '_blank')">↗️ Tab mới</button>
+    </div>
+  </div>
+  <iframe id="studioFrame" src="https://hituongvypham-hue.github.io/Tim-tat-ca/"></iframe>
+</body>
+</html>

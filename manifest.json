@@ -1,0 +1,24 @@
+{
+  "name": "Media Search Hub Pro (Tim-tat-ca)",
+  "short_name": "Tim-tat-ca",
+  "description": "Creator Studio & Research Hub: Video B-roll, Nano Banana Image AI, Search Grounding, Visual Director & Prompt Manager",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f5f7",
+  "theme_color": "#007aff",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
