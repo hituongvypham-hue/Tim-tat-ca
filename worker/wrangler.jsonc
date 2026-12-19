@@ -1,9 +1,16 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "media-search-pro-cors-worker",
+  "name": "personal-sync-hub",
   "main": "index.js",
   "compatibility_date": "2026-12-01",
   "observability": {
     "enabled": true
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "personal-sync-db",
+      "database_id": "bfac3aa2-2c17-4ed3-8df7-0b1cd5889c0e"
+    }
+  ]
 }

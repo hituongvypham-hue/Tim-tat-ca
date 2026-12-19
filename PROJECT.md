@@ -1,6 +1,6 @@
 # 📋 Tim-tat-ca Project Documentation
 
-> **Cập nhật lần cuối:** 19/12/2026 00:05 (v2.0 Creator Studio Upgrade)
+> **Cập nhật lần cuối:** 19/12/2026 09:50 (v2.1 Cloudflare Sync Hub)
 > **File này được Antigravity đọc trước mỗi lần sửa code để hiểu project.**
 
 ---
@@ -29,7 +29,7 @@ Tim-tat-ca/
 ├── js/
 │   ├── gemini.js         # Gemini / Vertex AI Express API client + Search Grounding + Image Gen + Lightbox
 │   ├── core.js           # Tabs, sidebar, Video/Image/Reverse upload & search
-│   ├── gdrive.js         # Google Drive AppData auto-sync
+│   ├── cf-sync.js        # Cloudflare Sync Hub client (D1 + AES-GCM E2EE + 1 Master PIN)
 │   ├── create-studio.js  # Create tab, Prompt Builder, Documentary B-roll, Nano Banana
 │   ├── yt-audio.js       # YouTube Audio Player
 │   ├── vision-reverse.js # Vision AI Inspector + CORS upload config + Vision tools

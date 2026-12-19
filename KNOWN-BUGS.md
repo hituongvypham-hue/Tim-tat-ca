@@ -87,6 +87,11 @@
    - Hỗ trợ phân tích URL bằng `new URL()` cho mọi định dạng (`watch?si=...&v=`, `youtu.be/`, `music.youtube.com`, `shorts/`, `live/`, `?list=` playlist không cần key), queue `pendingYtLoad` + fallback iframe sau 4s + `onYTPlayerError` cho mã 101/150/153.
    - Thêm `autocomplete="off"` trên ô tìm kiếm và bổ sung `--mac-input-bg`, `--mac-folder-border`.
  - **Ngày sửa:** 19/12/2026
+
+ ### 11. Google Drive OAuth Hết Hạn Sau 1h & Nhiều Mã PIN Rời Rạc (v2.1)
+ - **Triệu chứng:** OAuth client-side Google Drive hết hạn sau ~60 phút, phải tải `accounts.google.com/gsi/client` và đăng nhập lại thường xuyên.
+ - **Giải pháp:** Gỡ bỏ hoàn toàn Google Drive Sync (`js/gdrive.js`, script Google Identity Services), thay bằng **Cloudflare Personal Sync Hub** (`personal-sync-hub.dinoleeht2m.workers.dev` + D1 `personal-sync-db` tách theo `app_id`, giữ 5 bản backup gần nhất, dùng chung **1 Master PIN** mã hóa đầu cuối **AES-GCM-256** qua `js/cf-sync.js` và dùng chung `/upload` cho tab Reverse Image).
+ - **Ngày sửa:** 19/12/2026
  
  ---
 

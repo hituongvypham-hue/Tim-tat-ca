@@ -94,7 +94,7 @@ function updateHeaderClock() {
     const clock = document.getElementById('headerClock');
     if (clock) {
         // Formatting based on user request: vYYYY.MM.DD HH:MM
-        const version = `v2026.12.19 00:05`;
+        const version = `v2026.12.19 09:50`;
         clock.textContent = version;
     }
 }

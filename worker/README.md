@@ -1,23 +1,35 @@
-# Cloudflare Worker — CORS Image Upload Proxy
+# Cloudflare Worker — Personal Sync Hub (`personal-sync-hub` + D1)
 
-Worker này giúp tính năng **Reverse Image Search** trên GitHub Pages upload file ảnh cục bộ sang link tạm HTTPS (`litterbox.catbox.moe` 1h hoặc fallback `catbox.moe`) mà **không bị trình duyệt chặn CORS**.
+Worker dùng chung cho các ứng dụng GitHub Pages cá nhân trên `https://hituongvypham-hue.github.io`:
+1. **Đồng bộ cấu hình đa app** qua **Cloudflare D1** (`personal-sync-db`) tách riêng theo `app_id` (vd: `tim-tat-ca`, sau này có thể gộp thêm `plainreader`, `duoscreen`).
+2. **Bảo mật đầu cuối (E2EE):** Dữ liệu (gồm cả API key) được mã hóa **AES-GCM-256** ngay trên trình duyệt bằng **1 Master PIN** duy nhất trước khi gửi lên D1. Worker chỉ lưu hash SHA-256 trong secret `SYNC_PIN_HASH` (không lưu plain text PIN).
+3. **Backup tự động:** Mỗi `app_id` giữ sẵn **5 bản snapshot gần nhất** trên D1 để khôi phục 1 chạm khi cần.
+4. **Upload Proxy không lỗi CORS:** Endpoint `POST /upload` chuyển tiếp ảnh tạm cho tab Reverse Image Search (`litterbox.catbox.moe` 1h / fallback `catbox.moe`).
 
-> Mẹo: Nếu bạn không muốn deploy Worker, có 2 cách miễn phí khác ngay trong app:
-> 1. Bấm **🤖 Phân tích ảnh bằng Gemini Vision** — chạy trực tiếp bằng API key Gemini, không cần upload ra ngoài.
-> 2. Dán API Key miễn phí của **ImgBB** (`api.imgbb.com`) vào phần cài đặt Upload trong tab Reverse Image.
+## URL đang hoạt động
 
-## Cách deploy (1 phút, Free Tier 100.000 requests/ngày)
-
-1. Cài Wrangler hoặc dùng `npx`:
-   ```bash
-   cd worker
-   npx wrangler login
-   npx wrangler deploy
-   ```
-2. Copy URL Worker sau khi deploy (ví dụ `https://media-search-pro-cors-worker.<subdomain>.workers.dev`).
-3. Mở **Media Search Pro** -> tab **Reverse Image** -> mở mục **⚙️ Cấu hình Upload không lỗi CORS** -> dán URL Worker -> **Lưu**.
+- **Hub URL:** `https://personal-sync-hub.dinoleeht2m.workers.dev`
+- **Database D1:** `personal-sync-db` (`bfac3aa2-2c17-4ed3-8df7-0b1cd5889c0e`)
 
 ## Endpoints
 
-- `GET /health` — Kiểm tra Worker đang hoạt động
-- `POST /upload` — Nhận `multipart/form-data` với field `file`, trả về `{ "ok": true, "url": "https://...", "provider": "litterbox" | "catbox" }`
+| Method | Path | Auth | Mô tả |
+|---|---|---|---|
+| `GET` | `/health` | Không | Kiểm tra Worker đang hoạt động |
+| `GET` | `/sync/:appId` | `Bearer <sha256>` | Đọc bản sync hiện tại của `appId` |
+| `PUT` | `/sync/:appId` | `Bearer <sha256>` | Lưu bản sync mới & tự tạo backup (giữ 5 bản gần nhất) |
+| `GET` | `/backups/:appId` | `Bearer <sha256>` | Liệt kê 5 bản backup gần nhất (thêm `?id=<id>` để lấy nội dung) |
+| `POST` | `/upload` | `Bearer` hoặc Origin allowlist | Upload ảnh tạm HTTPS không lỗi CORS |
+
+## Dùng chung 1 Master PIN trên nhiều trang GitHub Pages
+
+Vì tất cả repo GitHub Pages cùng tài khoản đều chạy chung origin `https://hituongvypham-hue.github.io`, chúng dùng chung `localStorage`. Lưu Master PIN vào key `cf_personal_sync_pin` (và Hub URL vào `cf_personal_sync_url`) để nhập 1 lần dùng chung cho cả 3 trang!
+
+## Cập nhật Worker / Đổi Master PIN (tùy chọn bằng CLI)
+
+```bash
+cd worker
+npx wrangler deploy
+# Đổi PIN: tính SHA-256("personal-sync-v1:<PIN_MỚI>") rồi:
+npx wrangler secret put SYNC_PIN_HASH
+```

@@ -2152,14 +2152,24 @@ Trả về JSON (chỉ JSON, không text khác):
                 // Try multiple free image hosts
                 setStatus('⏳ Đang upload ảnh...', '');
 
-                // 1. Cloudflare Worker CORS proxy (if configured)
-                const cfWorkerUrl = (localStorage.getItem('cfWorkerUrl') || '').trim().replace(/\/+$/, '');
+                // 1. Cloudflare Worker CORS proxy (custom URL or default Personal Sync Hub)
+                const customWorkerUrl = (localStorage.getItem('cfWorkerUrl') || '').trim().replace(/\/+$/, '');
+                const hubFallbackUrl = (window.CloudflareSync && typeof window.CloudflareSync.getHubUrl === 'function')
+                    ? window.CloudflareSync.getHubUrl()
+                    : '';
+                const cfWorkerUrl = customWorkerUrl || hubFallbackUrl;
                 if (cfWorkerUrl) {
                     try {
                         const fd = new FormData();
                         fd.append('file', file, file.name || 'image.png');
+                        const headers = {};
+                        if (!customWorkerUrl && window.CloudflareSync && typeof window.CloudflareSync.getAuthHeader === 'function') {
+                            const auth = await window.CloudflareSync.getAuthHeader();
+                            if (auth) Object.assign(headers, auth);
+                        }
                         const res = await fetch(`${cfWorkerUrl}/upload`, {
                             method: 'POST',
+                            headers,
                             body: fd
                         });
                         const json = await res.json();

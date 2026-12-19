@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tim-tat-ca-v2026-12-19';
+const CACHE_NAME = 'tim-tat-ca-v2026-12-19-cf';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const SHELL_ASSETS = [
   './css/studio-2026.css',
   './js/gemini.js',
   './js/core.js',
-  './js/gdrive.js',
+  './js/cf-sync.js',
   './js/create-studio.js',
   './js/yt-audio.js',
   './js/vision-reverse.js',

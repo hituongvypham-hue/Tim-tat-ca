@@ -24,10 +24,6 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Google Identity Services -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="https://apis.google.com/js/api.js"></script>
-
     <!-- Markdown Parser for Knowledge Base -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
@@ -143,47 +139,46 @@
                             <button class="btn-import" onclick="importSettings()" id="btnImport">📥 Import</button>
                         </div>
 
-                        <!-- Google Drive Sync Section -->
+                        <!-- Cloudflare Personal Sync Hub Section -->
                         <div class="sync-section">
-                            <div class="sync-title">
-                                <img src="https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png"
-                                    style="width:16px;height:16px;">
-                                <span id="lblCloudSync">Google Drive Sync</span>
+                            <div class="sync-title" style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                                <span id="lblCloudSync">☁️ Cloudflare Sync</span>
+                                <span class="cf-sync-badge" id="cfSyncHubBadge">D1 E2EE</span>
                             </div>
 
-                            <!-- Not signed in state -->
-                            <div id="driveNotSignedIn">
-                                <button class="sync-btn primary" onclick="signInGoogle()" style="width:100%">
-                                    <img src="https://www.google.com/favicon.ico"
-                                        style="width:14px;height:14px;margin-right:6px;">
-                                    Đăng nhập Google
+                            <!-- Not connected state -->
+                            <div id="cfSyncNotConnected">
+                                <div class="cf-sync-pin-row">
+                                    <input type="password" id="cfSyncPinInput" name="cf-master-pin"
+                                        autocomplete="new-password" data-lpignore="true"
+                                        placeholder="Nhập Master PIN..."
+                                        onkeypress="if(event.key==='Enter') CloudflareSync.connectFromDropdown()">
+                                    <button type="button" class="sync-btn" onclick="CloudflareSync.showConfig()" title="Cấu hình Hub URL & Backup">⚙️</button>
+                                </div>
+                                <button type="button" class="sync-btn primary" onclick="CloudflareSync.connectFromDropdown()" style="width:100%">
+                                    🔗 Kết nối Cloudflare Sync
                                 </button>
                                 <div class="hint"
-                                    style="margin-top:0.5rem;font-size:0.65rem;color:var(--mac-text-secondary);">
-                                    Đăng nhập để đồng bộ dữ liệu lên Google Drive
+                                    style="margin-top:0.5rem;font-size:0.65rem;color:var(--mac-text-secondary);line-height:1.4;">
+                                    Dùng chung <strong>1 Master PIN</strong> cho các trang GitHub Pages của bạn (mã hóa AES-GCM trên máy trước khi lưu lên D1).
                                 </div>
                             </div>
 
-                            <!-- Signed in state -->
-                            <div id="driveSignedIn" style="display:none;">
-                                <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
-                                    <img id="driveUserPhoto" src=""
-                                        style="width:24px;height:24px;border-radius:50%;display:none;"
-                                        onerror="this.style.display='none'">
-                                    <span id="driveUserName" style="font-size:0.75rem;flex:1;"></span>
-                                    <button class="sync-btn" onclick="signOutGoogle()" style="font-size:0.65rem;">Đăng
-                                        xuất</button>
+                            <!-- Connected state -->
+                            <div id="cfSyncConnected" style="display:none;">
+                                <div style="display:flex;align-items:center;gap:0.4rem;margin-bottom:0.6rem;">
+                                    <span style="font-size:0.74rem;font-weight:600;color:#166534;flex:1;">✅ Đã kết nối · tim-tat-ca</span>
+                                    <button type="button" class="sync-btn" onclick="CloudflareSync.showConfig()" style="font-size:0.65rem;" title="Cấu hình & Backup D1">⚙️</button>
+                                    <button type="button" class="sync-btn" onclick="CloudflareSync.disconnect()" style="font-size:0.65rem;">Ngắt</button>
                                 </div>
                                 <div class="sync-input-group">
-                                    <button class="sync-btn primary" onclick="syncToDrive()" id="btnDriveSyncUp"
-                                        style="flex:1;">⬆️
-                                        Lưu lên Drive</button>
-                                    <button class="sync-btn" onclick="syncFromDrive()" id="btnDriveSyncDown"
-                                        style="flex:1;">⬇️ Tải
-                                        xuống</button>
+                                    <button type="button" class="sync-btn primary" onclick="CloudflareSync.upload()" id="btnCfSyncUp"
+                                        style="flex:1;">⬆️ Lưu lên Cloud</button>
+                                    <button type="button" class="sync-btn" onclick="CloudflareSync.download()" id="btnCfSyncDown"
+                                        style="flex:1;">⬇️ Tải xuống</button>
                                 </div>
-                                <div class="sync-status" id="driveStatus"></div>
                             </div>
+                            <div class="sync-status" id="cfSyncStatus" style="margin-top:6px;font-size:0.68rem;"></div>
                         </div>
                     </div>
 
@@ -907,7 +902,7 @@
                                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                                     <span style="color:var(--mac-text-secondary);">⚙️ Cấu hình YouTube Data API v3 Key</span>
                                     <span id="ytApiKeyBadge" style="font-size:11px; padding:2px 8px; border-radius:999px; background:#fef3c7; color:#92400e;">⚠️ Chưa có key</span>
-                                    <div style="font-size: 11px; opacity: 0.6;">v2026.12.19 00:05</div>
+                                    <div style="font-size: 11px; opacity: 0.6;">v2026.12.19 09:50</div>
                                 </div>
                                 <span style="font-size:10px; opacity:0.7">▼</span>
                             </div>
@@ -2394,20 +2389,20 @@ Con hổ Bengal là loài mèo lớn thứ hai thế giới, chỉ sau hổ Sibe
                                 <div id="directorFileList" class="uploaded-files-list"></div>
                             </div>
 
-                            <!-- Recent Items Section (synced with existing GDrive) -->
+                            <!-- Recent Items Section (synced with Cloudflare D1 Hub) -->
                             <div class="drive-recent-section">
                                 <div class="settings-group">
                                     <label class="settings-label">📝 Ghi chú gần đây <span class="sync-badge"
-                                            onclick="GDriveSync.showConfig()" style="cursor: pointer;"
-                                            title="Cấu hình đồng bộ">☁️ Auto-sync</span></label>
+                                            onclick="CloudflareSync.showConfig()" style="cursor: pointer;"
+                                            title="Cấu hình đồng bộ Cloudflare">☁️ Auto-sync</span></label>
                                     <div id="recentNotesList" class="recent-chips">
                                         <span class="recent-empty">Chưa có ghi chú nào</span>
                                     </div>
                                 </div>
                                 <div class="settings-group">
                                     <label class="settings-label">📁 File gần đây <span class="sync-badge"
-                                            onclick="GDriveSync.showConfig()" style="cursor: pointer;"
-                                            title="Cấu hình đồng bộ">☁️ Auto-sync</span></label>
+                                            onclick="CloudflareSync.showConfig()" style="cursor: pointer;"
+                                            title="Cấu hình đồng bộ Cloudflare">☁️ Auto-sync</span></label>
                                     <div id="recentFilesList" class="recent-chips">
                                         <span class="recent-empty">Chưa có file nào</span>
                                     </div>
@@ -2670,39 +2665,42 @@ Con hổ Bengal là loài mèo lớn thứ hai thế giới, chỉ sau hổ Sibe
 
 
 
-    <!-- Simplified Drive Config Modal -->
-    <div class="modal" id="driveConfigModal">
-        <div class="modal-content" style="max-width: 450px;">
+    <!-- Cloudflare Sync Hub Config Modal -->
+    <div class="modal" id="cfSyncConfigModal" onclick="if(event.target===this)this.classList.remove('show')">
+        <div class="modal-content" style="max-width: 480px;">
             <div class="modal-header">
-                <h3>☁️ Google Drive Sync</h3>
-                <button class="modal-close"
-                    onclick="document.getElementById('driveConfigModal').classList.remove('show')">×</button>
+                <h3>☁️ Cloudflare Sync Hub (D1 E2EE)</h3>
+                <button type="button" class="modal-close"
+                    onclick="document.getElementById('cfSyncConfigModal').classList.remove('show')">×</button>
             </div>
             <div class="modal-body">
-                <div id="driveAuthSection" style="text-align: center; padding: 20px;">
-                    <div id="driveUserInfo" style="margin-bottom: 15px; font-weight: 500;">Chưa kết nối</div>
-                    <button id="driveAuthBtn" class="btn btn-primary" onclick="GDriveSync.signIn()">🔗 Kết nối Google
-                        Drive</button>
-                    <p style="margin-top: 10px; font-size: 0.8rem; color: var(--mac-text-secondary);">
-                        Token sẽ hết hạn sau 1h (Bảo mật của Google).<br>Hệ thống sẽ thử tự động gia hạn, hoặc bạn cần
-                        đăng nhập lại.
-                    </p>
-                </div>
-                <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--mac-border);">
+                <p style="font-size: 0.8rem; color: var(--mac-text-secondary); margin: 0 0 12px; line-height: 1.45;">
+                    Đồng bộ tự động qua <strong>Cloudflare Worker + D1</strong> bằng <strong>1 Master PIN</strong> duy nhất (dùng chung cho mọi web GitHub Pages trên cùng tài khoản). Dữ liệu được mã hóa <strong>AES-GCM-256</strong> ngay trên trình duyệt.
+                </p>
                 <div class="form-group">
-                    <label class="form-label" style="font-size: 0.85rem;">Client ID (Bắt buộc cho App riêng)</label>
-                    <input type="text" class="form-input" id="gDriveClientId"
-                        placeholder="xxx.apps.googleusercontent.com">
+                    <label class="form-label" style="font-size: 0.85rem;">Hub Worker URL</label>
+                    <input type="url" class="form-input" id="cfHubUrlInput"
+                        placeholder="https://personal-sync-hub.dinoleeht2m.workers.dev">
                 </div>
                 <div class="form-group" style="margin-top: 10px;">
-                    <label class="form-label" style="font-size: 0.85rem;">API Key (Optional)</label>
-                    <input type="text" class="form-input" id="gDriveApiKey" placeholder="AIza...">
+                    <label class="form-label" style="font-size: 0.85rem;">Master PIN</label>
+                    <input type="password" class="form-input" id="cfModalPinInput" name="cf-modal-pin"
+                        autocomplete="new-password" data-lpignore="true"
+                        placeholder="CFHUB-XXXX-XXXX-XXXX">
+                </div>
+                <div id="cfConfigStatus" style="margin-top: 8px; font-size: 12px; display: none; line-height: 1.4;"></div>
+                <hr style="margin: 14px 0; border: 0; border-top: 1px solid var(--mac-border);">
+                <div style="font-size: 0.82rem; font-weight: 600;">🕒 5 bản Backup gần nhất trên D1</div>
+                <div id="cfBackupList" class="cf-backup-list">
+                    <div style="font-size:12px;color:var(--mac-text-secondary);">Chưa tải danh sách backup.</div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary"
-                    onclick="document.getElementById('driveConfigModal').classList.remove('show')">Đóng</button>
-                <button class="btn btn-primary" onclick="GDriveSync.saveConfig()">Lưu cấu hình</button>
+            <div class="modal-footer" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary"
+                    onclick="document.getElementById('cfSyncConfigModal').classList.remove('show')">Đóng</button>
+                <button type="button" class="btn" style="background:#eef2ff;color:#3730a3;"
+                    onclick="CloudflareSync.testConnection()">🧪 Kiểm tra</button>
+                <button type="button" class="btn btn-primary" onclick="CloudflareSync.saveConfig()">💾 Lưu &amp; Kết nối</button>
             </div>
         </div>
     </div>
@@ -2721,10 +2719,9 @@ Con hổ Bengal là loài mèo lớn thứ hai thế giới, chỉ sau hổ Sibe
         </div>
     </dialog>
 
-    <!-- Duplicate GDriveSync module removed - Using main module at line 12102 -->
     <script src="js/gemini.js"></script>
     <script src="js/core.js"></script>
-    <script src="js/gdrive.js"></script>
+    <script src="js/cf-sync.js"></script>
     <script src="js/create-studio.js"></script>
     <script src="js/yt-audio.js"></script>
     <script src="js/vision-reverse.js"></script>

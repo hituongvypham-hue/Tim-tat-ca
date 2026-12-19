@@ -782,3 +782,56 @@
     justify-content: space-between;
     gap: 8px;
 }
+
+/* Cloudflare Sync Hub UI */
+.cf-sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fdba74;
+}
+
+.cf-sync-pin-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.cf-sync-pin-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border, #d1d1d6);
+    background: var(--card, #ffffff);
+    color: var(--text, #1d1d1f);
+    font-size: 12px;
+}
+
+.cf-backup-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+    margin-top: 8px;
+}
+
+.cf-backup-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--bg, #f5f5f7);
+    border: 1px solid var(--border-light, #e5e5ea);
+    font-size: 12px;
+}
